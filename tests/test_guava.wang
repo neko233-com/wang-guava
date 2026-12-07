@@ -36,7 +36,7 @@ fn joins_and_collections() {
     assert_eq(unique[1], "b");
     assert_eq(unique[2], "c");
 
-    let counts: Map<string, i64> = guava.count_occurrences(["a", "b", "a"]);
+    let counts: Map<string, int64> = guava.count_occurrences(["a", "b", "a"]);
     assert_eq(counts.get("a"), 2);
     assert_eq(counts.get("b"), 1);
 }
