@@ -1,0 +1,9 @@
+import "../src/lib.wang" as guava;
+
+fn main() {
+    io.println(guava.camel_to_snake("playerHp"));
+    io.println(guava.pad_start("7", 3, "0"));
+    let limiter: guava.RateLimiter = guava.new_rate_limiter_at(10.0, 5, 0);
+    io.println(limiter.try_acquire_at(0, 5));
+    io.println(limiter.try_acquire_at(0, 1));
+}

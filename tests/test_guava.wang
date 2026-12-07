@@ -1,0 +1,59 @@
+import "../src/lib.wang" as guava;
+
+@test
+fn blanks_and_defaults() {
+    assert(guava.is_blank("   "));
+    assert(!guava.is_blank(" wang "));
+    assert_eq(guava.default_if_blank("", "fallback"), "fallback");
+    assert_eq(guava.default_if_blank("value", "fallback"), "value");
+}
+
+@test
+fn padding_repeat_and_truncate() {
+    assert_eq(guava.repeat("ab", 3), "ababab");
+    assert_eq(guava.repeat("ab", 0), "");
+    assert_eq(guava.pad_start("7", 3, "0"), "007");
+    assert_eq(guava.pad_end("7", 3, "."), "7..");
+    assert_eq(guava.truncate("wanglang", 6, "..."), "wan...");
+    assert_eq(guava.truncate("wang", 10, "..."), "wang");
+}
+
+@test
+fn naming_helpers() {
+    assert_eq(guava.capitalize("wang"), "Wang");
+    assert_eq(guava.camel_to_snake("playerHp"), "player_hp");
+    assert_eq(guava.snake_to_camel("player_hp"), "playerHp");
+}
+
+@test
+fn joins_and_collections() {
+    let values: [string] = ["player", "", "hp", "  "];
+    assert_eq(guava.join_non_empty(values, ":"), "player:hp");
+
+    let unique: List<string> = guava.distinct(["a", "b", "a", "c", "b"]);
+    assert_eq(unique.len(), 3);
+    assert_eq(unique[0], "a");
+    assert_eq(unique[1], "b");
+    assert_eq(unique[2], "c");
+
+    let counts: Map<string, i64> = guava.count_occurrences(["a", "b", "a"]);
+    assert_eq(counts.get("a"), 2);
+    assert_eq(counts.get("b"), 1);
+}
+
+@test
+fn stopwatch_never_goes_backwards() {
+    let watch: guava.Stopwatch = guava.start_stopwatch();
+    assert(watch.elapsed_ms() >= 0);
+}
+
+@test
+fn token_bucket_refills() {
+    let limiter: guava.RateLimiter = guava.new_rate_limiter_at(10.0, 5, 0);
+    assert(limiter.try_acquire_at(0, 5));
+    assert(!limiter.try_acquire_at(0, 1));
+    assert(limiter.try_acquire_at(500, 5));
+    assert(!limiter.try_acquire_at(500, 1));
+    assert(limiter.available_at(1000) >= 4.9);
+    assert(limiter.try_acquire_at(1000, 1));
+}

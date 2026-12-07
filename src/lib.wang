@@ -1,0 +1,276 @@
+// wang-guava — small, dependency-free utilities in the spirit of Google Guava.
+//
+// Scope is deliberately narrow: string helpers, preconditions, collection
+// helpers, a stopwatch, and a token-bucket rate limiter. It is pure Wang, so it
+// runs in the interpreter and native AOT without host bindings.
+
+// ---------------------------------------------------------------- strings
+
+pub fn is_blank(text: string) -> bool {
+    return text.trim() == "";
+}
+
+pub fn default_if_blank(text: string, fallback: string) -> string {
+    if is_blank(text) {
+        return fallback;
+    }
+    return text;
+}
+
+pub fn repeat(text: string, times: i64) -> string {
+    if times <= 0 || text == "" {
+        return "";
+    }
+    var out: string = "";
+    var i: i64 = 0;
+    while i < times {
+        out += text;
+        i += 1;
+    }
+    return out;
+}
+
+pub fn pad_start(text: string, min_length: i64, pad: string) -> string {
+    if pad == "" || text.len() >= min_length {
+        return text;
+    }
+    var out: string = text;
+    while out.len() < min_length {
+        out = pad + out;
+    }
+    return out;
+}
+
+pub fn pad_end(text: string, min_length: i64, pad: string) -> string {
+    if pad == "" || text.len() >= min_length {
+        return text;
+    }
+    var out: string = text;
+    while out.len() < min_length {
+        out += pad;
+    }
+    return out;
+}
+
+pub fn truncate(text: string, max_length: i64, suffix: string) -> string {
+    if max_length <= 0 {
+        return "";
+    }
+    if text.len() <= max_length {
+        return text;
+    }
+    if suffix.len() >= max_length {
+        let chars: [string] = suffix.split("");
+        var cut: string = "";
+        var i: i64 = 0;
+        while i < max_length && i < chars.len() {
+            cut += chars[i];
+            i += 1;
+        }
+        return cut;
+    }
+    let keep: i64 = max_length - suffix.len();
+    let chars: [string] = text.split("");
+    var head: string = "";
+    var j: i64 = 0;
+    while j < keep && j < chars.len() {
+        head += chars[j];
+        j += 1;
+    }
+    return head + suffix;
+}
+
+pub fn capitalize(text: string) -> string {
+    if text == "" {
+        return "";
+    }
+    let chars: [string] = text.split("");
+    let first: string = chars[0].to_upper();
+    var out: string = first;
+    var i: i64 = 1;
+    while i < chars.len() {
+        out += chars[i];
+        i += 1;
+    }
+    return out;
+}
+
+pub fn camel_to_snake(text: string) -> string {
+    let chars: [string] = text.split("");
+    var out: string = "";
+    var i: i64 = 0;
+    while i < chars.len() {
+        let ch: string = chars[i];
+        let upper: string = ch.to_upper();
+        let lower: string = ch.to_lower();
+        if i > 0 && ch == upper && ch != lower {
+            out += "_";
+        }
+        out += lower;
+        i += 1;
+    }
+    return out;
+}
+
+pub fn snake_to_camel(text: string) -> string {
+    let parts: [string] = text.split("_");
+    var out: string = "";
+    var i: i64 = 0;
+    while i < parts.len() {
+        let part: string = parts[i];
+        if i == 0 {
+            out += part;
+        } else {
+            out += capitalize(part);
+        }
+        i += 1;
+    }
+    return out;
+}
+
+pub fn join_non_empty(values: [string], separator: string) -> string {
+    var out: string = "";
+    var first: bool = true;
+    var i: i64 = 0;
+    while i < values.len() {
+        let value: string = values[i];
+        if !is_blank(value) {
+            if !first {
+                out += separator;
+            }
+            out += value;
+            first = false;
+        }
+        i += 1;
+    }
+    return out;
+}
+
+// ------------------------------------------------------------ collections
+
+pub fn distinct(values: [string]) -> List<string> {
+    let seen: Set<string> = set.new();
+    let out: List<string> = list.new();
+    var i: i64 = 0;
+    while i < values.len() {
+        let value: string = values[i];
+        if seen.add(value) {
+            out.push(value);
+        }
+        i += 1;
+    }
+    return out;
+}
+
+pub fn count_occurrences(values: [string]) -> Map<string, i64> {
+    let counts: Map<string, i64> = map.new();
+    var i: i64 = 0;
+    while i < values.len() {
+        let value: string = values[i];
+        if counts.has(value) {
+            counts.set(value, counts.get(value) + 1);
+        } else {
+            counts.set(value, 1);
+        }
+        i += 1;
+    }
+    return counts;
+}
+
+// ---------------------------------------------------------- preconditions
+
+pub fn check_arg(condition: bool, message: string) {
+    if !condition {
+        panic("illegal argument: " + message);
+    }
+}
+
+pub fn check_state(condition: bool, message: string) {
+    if !condition {
+        panic("illegal state: " + message);
+    }
+}
+
+// --------------------------------------------------------------- timing
+
+pub class Stopwatch {
+    started_ms: i64,
+
+    pub fn elapsed_ms() -> i64 {
+        let elapsed: i64 = time.now_ms() - self.started_ms;
+        if elapsed < 0 {
+            return 0;
+        }
+        return elapsed;
+    }
+}
+
+pub fn start_stopwatch() -> Stopwatch {
+    return new Stopwatch { started_ms: time.now_ms() };
+}
+
+// Token bucket. `try_acquire_at` takes an explicit clock so tests and game
+// loops can be deterministic; `try_acquire` uses the host clock.
+pub class RateLimiter {
+    tokens: f64,
+    capacity: f64,
+    refill_per_ms: f64,
+    last_ms: i64,
+
+    pub fn try_acquire_at(now_ms: i64, permits: i64) -> bool {
+        if permits <= 0 {
+            return true;
+        }
+        if now_ms > self.last_ms {
+            let delta: f64 = (now_ms - self.last_ms) as f64;
+            self.tokens += delta * self.refill_per_ms;
+            if self.tokens > self.capacity {
+                self.tokens = self.capacity;
+            }
+            self.last_ms = now_ms;
+        }
+        let needed: f64 = permits as f64;
+        if self.tokens >= needed {
+            self.tokens -= needed;
+            return true;
+        }
+        return false;
+    }
+
+    pub fn try_acquire(permits: i64) -> bool {
+        return self.try_acquire_at(time.now_ms(), permits);
+    }
+
+    pub fn available_at(now_ms: i64) -> f64 {
+        if now_ms <= self.last_ms {
+            return self.tokens;
+        }
+        let delta: f64 = (now_ms - self.last_ms) as f64;
+        let value: f64 = self.tokens + delta * self.refill_per_ms;
+        if value > self.capacity {
+            return self.capacity;
+        }
+        return value;
+    }
+}
+
+pub fn new_rate_limiter(rate_per_second: f64, burst: i64) -> RateLimiter {
+    return new_rate_limiter_at(rate_per_second, burst, time.now_ms());
+}
+
+pub fn new_rate_limiter_at(rate_per_second: f64, burst: i64, now_ms: i64) -> RateLimiter {
+    var capacity: f64 = burst as f64;
+    if capacity < 0.0 {
+        capacity = 0.0;
+    }
+    var rate: f64 = rate_per_second;
+    if rate < 0.0 {
+        rate = 0.0;
+    }
+    return new RateLimiter {
+        tokens: capacity,
+        capacity: capacity,
+        refill_per_ms: rate / 1000.0,
+        last_ms: now_ms
+    };
+}
