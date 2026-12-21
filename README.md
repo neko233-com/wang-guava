@@ -1,5 +1,7 @@
 # wang-guava
 
+English | [简体中文](README-CN.md)
+
 Guava-style small utilities for Wang: strings, preconditions, collections, a
 stopwatch, and a deterministic token-bucket rate limiter.
 
