@@ -27,11 +27,11 @@ loops and tests are deterministic. `try_acquire(permits)` uses `time.now_ms()`.
 
 ```toml
 [dependencies]
-guava = { git = "https://github.com/neko233-com/wang-guava", tag = "v0.1.0" }
+Guava = { git = "https://github.com/neko233-com/wang-guava", branch = "main" }
 ```
 
 ```wang
-import guava;
+import Guava;
 
 fn main() {
     io.println(guava.camel_to_snake("playerHp"));   // player_hp
@@ -55,5 +55,7 @@ fn main() {
 
 ```powershell
 wang test tests/test_guava.wang -j 4
-wang run tests/smoke.wang
+wang run tests/Smoke.wang
 ```
+
+Repeat checks output byte arithmetic and uses doubling rather than quadratic concatenation. Padding and truncation count Unicode scalar positions, not bytes or grapheme clusters; padding repeats/trims to exactly the requested minimum. Rate limiter handles signed Int64 clock extrema and rewinds without subtraction overflow, clamps negative/NaN/infinite refill to zero, and rejects permits or burst outside the exact Float64 integer domain (2^53-1).

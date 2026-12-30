@@ -1,7 +1,7 @@
 [package]
 name = "wang-guava"
 version = "0.1.0"
-entry = "src/lib.wang"
+entry = "src/Lib.wang"
 description = "Guava-style strings, preconditions, collections and rate limiting for Wang"
 authors = ["Neko"]
 

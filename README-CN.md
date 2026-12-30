@@ -24,11 +24,11 @@ Guava 风格的小型工具集：字符串、前置条件、集合、秒表，�
 
 ```toml
 [dependencies]
-guava = { git = "https://github.com/neko233-com/wang-guava", tag = "v0.1.0" }
+Guava = { git = "https://github.com/neko233-com/wang-guava", branch = "main" }
 ```
 
 ```wang
-import guava;
+import Guava;
 
 fn main() {
     io.println(guava.camel_to_snake("playerHp"));   // player_hp
@@ -51,5 +51,7 @@ fn main() {
 
 ```powershell
 wang test tests/test_guava.wang -j 4
-wang run tests/smoke.wang
+wang run tests/Smoke.wang
 ```
+
+Repeat 检查输出字节长度并使用倍增拼接；填充截断按 Unicode 标量位置而非字节或字素簇，填充精确至目标最小长度。限流器安全处理 Int64 时间极值与回拨，负数/NaN/无穷补充速率归零，拒绝超出 Float64 精确整数范围的许可或容量（2^53−1）。

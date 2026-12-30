@@ -1,59 +1,85 @@
-import "../src/lib.wang" as guava;
+import "../src/Lib.wang" as Guava;
 
 @Test
-fn blanks_and_defaults() {
-    Assert(guava.IsBlank("   "));
-    Assert(!guava.IsBlank(" wang "));
-    AssertEq(guava.DefaultIfBlank("", "fallback"), "fallback");
-    AssertEq(guava.DefaultIfBlank("value", "fallback"), "value");
+fn BlanksAndDefaults() {
+    Assert(Guava.IsBlank("   "));
+    Assert(!Guava.IsBlank(" wang "));
+    AssertEq(Guava.DefaultIfBlank("", "fallback"), "fallback");
+    AssertEq(Guava.DefaultIfBlank("value", "fallback"), "value");
 }
 
 @Test
-fn padding_repeat_and_truncate() {
-    AssertEq(guava.Repeat("ab", 3), "ababab");
-    AssertEq(guava.Repeat("ab", 0), "");
-    AssertEq(guava.PadStart("7", 3, "0"), "007");
-    AssertEq(guava.PadEnd("7", 3, "."), "7..");
-    AssertEq(guava.Truncate("wanglang", 6, "..."), "wan...");
-    AssertEq(guava.Truncate("wang", 10, "..."), "wang");
+fn PaddingRepeatAndTruncate() {
+    AssertEq(Guava.Repeat("ab", 3), "ababab");
+    AssertEq(Guava.Repeat("ab", 0), "");
+    AssertEq(Guava.PadStart("7", 3, "0"), "007");
+    AssertEq(Guava.PadEnd("7", 3, "."), "7..");
+    AssertEq(Guava.Truncate("wanglang", 6, "..."), "wan...");
+    AssertEq(Guava.Truncate("wang", 10, "..."), "wang");
 }
 
 @Test
-fn naming_helpers() {
-    AssertEq(guava.Capitalize("wang"), "Wang");
-    AssertEq(guava.CamelToSnake("playerHp"), "player_hp");
-    AssertEq(guava.SnakeToCamel("player_hp"), "playerHp");
+fn NamingHelpers() {
+    AssertEq(Guava.Capitalize("wang"), "Wang");
+    AssertEq(Guava.CamelToSnake("playerHp"), "player_hp");
+    AssertEq(Guava.SnakeToCamel("player_hp"), "playerHp");
 }
 
 @Test
-fn joins_and_collections() {
-    let values: [string] = ["player", "", "hp", "  "];
-    AssertEq(guava.JoinNonEmpty(values, ":"), "player:hp");
+fn JoinsAndCollections() {
+    const values: [string] = ["player", "", "hp", "  "];
+    AssertEq(Guava.JoinNonEmpty(values, ":"), "player:hp");
 
-    let unique: List<string> = guava.Distinct(["a", "b", "a", "c", "b"]);
+    const unique: List<string> = Guava.Distinct(["a", "b", "a", "c", "b"]);
     AssertEq(unique.Len(), 3);
     AssertEq(unique[0], "a");
     AssertEq(unique[1], "b");
     AssertEq(unique[2], "c");
 
-    let counts: Map<string, int64> = guava.CountOccurrences(["a", "b", "a"]);
+    const counts: Map<string, int64> = Guava.CountOccurrences(["a", "b", "a"]);
     AssertEq(counts.Get("a"), 2);
     AssertEq(counts.Get("b"), 1);
 }
 
 @Test
-fn stopwatch_never_goes_backwards() {
-    let watch: guava.Stopwatch = guava.StartStopwatch();
+fn StopwatchNeverGoesBackwards() {
+    const watch: Guava.Stopwatch = Guava.StartStopwatch();
     Assert(watch.ElapsedMs() >= 0);
 }
 
 @Test
-fn token_bucket_refills() {
-    let limiter: guava.RateLimiter = guava.NewRateLimiterAt(10.0, 5, 0);
+fn TokenBucketRefills() {
+    const limiter: Guava.RateLimiter = Guava.NewRateLimiterAt(10.0, 5, 0);
     Assert(limiter.TryAcquireAt(0, 5));
     Assert(!limiter.TryAcquireAt(0, 1));
     Assert(limiter.TryAcquireAt(500, 5));
     Assert(!limiter.TryAcquireAt(500, 1));
     Assert(limiter.AvailableAt(1000) >= 4.9);
     Assert(limiter.TryAcquireAt(1000, 1));
+}
+
+@Test
+fn UnicodeExactPaddingAndWideSignedClock() {
+    AssertEq(Guava.Repeat("图🙂",3),"图🙂图🙂图🙂");
+    AssertEq(Guava.PadStart("甲",4,"图🙂"),"图🙂图甲");
+    AssertEq(Guava.PadEnd("甲",4,"图🙂"),"甲图🙂图");
+    AssertEq(Guava.Truncate("甲乙丙丁",3,"🙂"),"甲乙🙂");
+    AssertEq(Guava.Truncate("甲乙丙丁",2,"图🙂甲"),"图🙂");
+    const limiter=Guava.NewRateLimiterAt(1.0,2,-9223372036854775807-1);
+    Assert(limiter.TryAcquireAt(-9223372036854775807-1,2));
+    Assert(!limiter.TryAcquireAt(-9223372036854775807-1,1));
+    AssertEq(limiter.AvailableAt(9223372036854775807),2.0);
+    Assert(limiter.TryAcquireAt(9223372036854775807,2));
+    Assert(!limiter.TryAcquireAt(0,1));
+    const fine=Guava.NewRateLimiterAt(1000.0,2,9223372036854775805);
+    Assert(fine.TryAcquireAt(9223372036854775805,2));
+    AssertEq(fine.AvailableAt(9223372036854775806),1.0);
+    Assert(!fine.TryAcquireAt(9223372036854775806,9007199254740992));
+    const zero=Guava.NewRateLimiterAt(-1.0,1,0);
+    Assert(zero.TryAcquireAt(0,1));
+    Assert(!zero.TryAcquireAt(9223372036854775807,1));
+    const nan=Guava.NewRateLimiterAt(Math.Sqrt(-1.0),1,0);
+    Assert(nan.TryAcquireAt(0,1));Assert(!nan.TryAcquireAt(1000,1));
+    const infinity=Guava.NewRateLimiterAt(Math.Pow(10.0,400.0),1,0);
+    Assert(infinity.TryAcquireAt(0,1));Assert(!infinity.TryAcquireAt(1000,1));
 }
